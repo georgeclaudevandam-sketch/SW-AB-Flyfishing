@@ -1,0 +1,37 @@
+name: All streams with regulations (test build)
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/project-thread-noryg2']
+    paths: ['scripts/build_regs.py', 'scripts/build_sections.py', 'tests/streams-check.js', '.github/workflows/streams-check.yml']
+permissions:
+  contents: write
+concurrency: streams-check
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: pip install -q pdfplumber==0.11.10
+      - run: python3 scripts/build_regs.py
+      - run: python3 scripts/build_sections.py
+      - run: ls -la data/regs
+      - run: npm i --no-save playwright@1.47.2 && npx playwright install --with-deps chromium
+      - run: (python3 -m http.server 8000 >/dev/null 2>&1 &) && sleep 2 && node tests/streams-check.js http://localhost:8000/ | tee streams-check.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: streams-check, path: 'streams-check*' }
+      - name: Commit regulations
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p print/checks && cp streams-check* print/checks/ 2>/dev/null || true
+          git add data/regs/regs.json data/regs/unmatched.json data/regs/sections_log.json print/checks
+          git diff --cached --quiet && exit 0
+          git commit -m "Test build: regulations for every stream"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep 10; done; exit 1

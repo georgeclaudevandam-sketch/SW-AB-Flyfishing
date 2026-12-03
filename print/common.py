@@ -110,8 +110,8 @@ def reg_parts(it, reach=None):
             L = REGS["list"][li]
             sp = split.get(str(li))
             v = li in via
-            if sp and reach is not None:
-                a = sp[reach] if reach < len(sp) else None
+            if sp is not None and (reach is not None or not isinstance(sp, list)):
+                a = (sp[reach] if reach < len(sp) else None) if isinstance(sp, list) else sp
                 if a is None:
                     if not v:
                         out.append({"zone": z, "L": L, "li": li})
@@ -120,7 +120,7 @@ def reg_parts(it, reach=None):
                 out.append({"zone": z, "L": L, "li": li, "secs": a if isinstance(a, list) else [a], "via": v})
                 any_ = True
             else:
-                out.append({"zone": z, "L": L, "li": li, "split": bool(sp), "via": v})
+                out.append({"zone": z, "L": L, "li": li, "split": sp is not None, "via": v})
                 any_ = True
         if not any_:
             for L in maybe:
@@ -133,7 +133,7 @@ def year_state(it, reach=None):
     """'open' if every applicable rule opens at some time of year, 'closed' if none ever opens,
     'part' if some do, 'unknown' if no provincial rule applies (national parks, outside zones)."""
     w = REGS["w"].get(it["id"])
-    if reach is None and w and len(w) > 2 and w[2]:
+    if reach is None and w and len(w) > 2 and w[2] and isinstance(list(w[2].values())[0], list):
         n = len(list(w[2].values())[0])
         st = {year_state(it, k) for k in range(n)} - {"unknown"}
         return "unknown" if not st else (st.pop() if len(st) == 1 else "part")

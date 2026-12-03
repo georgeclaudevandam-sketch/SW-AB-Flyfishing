@@ -272,9 +272,9 @@ def main():
             if w["id"][0] not in "sl":
                 continue
             it = idx.get(w["id"], {})
+            # Every water gets its zone, named or not: unnamed creeks then show their zone's default regulation,
+            # or the listing of the stream they drain into (build_sections.py).
             names = [n for n in (it.get("n"), it.get("a"), w.get("n")) if n]
-            if not names and not it:
-                continue
             if w["id"][0] == "l":
                 c, bb = it.get("c"), it.get("b")
                 if not c or not bb:
