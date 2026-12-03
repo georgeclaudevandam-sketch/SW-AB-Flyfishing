@@ -474,7 +474,7 @@ class WallMap:
                     elif f.get("r"):
                         for r in f["r"]:
                             o = r.get("o") or f.get("o") or 1
-                            if o >= 3 or (o >= 2 and self.scale <= 400000):
+                            if o >= 3 or (o >= 2 and self.scale <= 400000) or getattr(self, "print_scale", self.scale) <= 150000:  # 1:125,000 sheets: every creek
                                 for part in r["g"]:
                                     base[o].append(part)
                     continue
