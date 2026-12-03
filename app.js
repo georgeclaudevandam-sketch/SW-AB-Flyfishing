@@ -70,6 +70,7 @@
   // One shared canvas for every vector layer: a second canvas on top would swallow hover and taps for the one below.
   const canvas = L.canvas({ padding: 0.3, tolerance: 6 });
   const map = L.map('map', { zoomControl: true, preferCanvas: true, renderer: canvas }).setView([51.3, -115.6], 7);
+  window.__map = map;   // used by tests/streams-check.js
   window.esMap = map;  // for automated checks
   const osmAttr = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
   const bases = {
@@ -328,7 +329,7 @@
       row(boxSw('#1565c0', '#1565c0'), 'Lake with the selected fish (coloured the same way)') +
       row(dotSw('#1565c0', '#111'), 'Survey site where the selected fish were caught (zoomed in)') +
       row(dotSw('#888', '#fff', 3), 'Survey site with other fish only') +
-      row(sw(NO_REC, 2, '', 0.6), 'Water with no fish records (if turned on in Filters)') +
+      row(sw(NO_REC, 2, '', 0.6), 'Water with no fish records (tap for its regulations)') +
       `<h3>Fishing regulations</h3>` +
       row('<b class="reg-tip open">Open</b>', 'Open on the day shown (hover a water, or tap it for seasons and limits)') +
       row('<b class="reg-tip part">Partly open</b>', 'Some sections or tributaries open, others closed') +
@@ -360,8 +361,10 @@
     return d; } });
 
   /* ---------------- Filters ---------------- */
-  const F = Object.assign({ species: null, match: 'any', lakes: true, streams: true, minOrder: 1, noRecord: false, onlyStocked: false, labels: false, since: 0, sites: true, trailNames: true, placeNames: true, roadNames: true, openOnly: false, openDate: '' }, store.get('filters3', {}));
+  const F = Object.assign({ species: null, match: 'any', lakes: true, streams: true, minOrder: 1, noRecord: true, onlyStocked: false, labels: false, since: 0, sites: true, trailNames: true, placeNames: true, roadNames: true, openOnly: false, openDate: '' }, store.get('filters3', {}));
   if (!store.get('labelsHover', false)) { F.labels = false; store.set('labelsHover', true); }
+  // Every creek is shown by default now (with its regulations), also for people whose filters were saved before.
+  if (!store.get('allStreams', false)) { F.noRecord = true; store.set('allStreams', true); }
   function readFilters() {
     F.species = $$('#speciesList input:checked:not(.grp)').map(i => i.value); syncGroups();
     F.match = $('input[name=match]:checked').value;
@@ -431,11 +434,11 @@
       let any = false;
       for (const li of sure) {
         const L = REGS.list[li], sp = split[li], v = via.includes(li);
-        if (sp && reachIdx != null) {
-          const a = sp[reachIdx];
+        if (sp != null && (reachIdx != null || !Array.isArray(sp))) {
+          const a = Array.isArray(sp) ? sp[reachIdx] : sp;   // a number: the same section on every stretch
           if (a == null) { if (!v) { out.push({ zone: z, L }); any = true; } continue; }
           out.push({ zone: z, L, secs: [].concat(a), via: v }); any = true;
-        } else { out.push({ zone: z, L, split: !!sp, via: v }); any = true; }
+        } else { out.push({ zone: z, L, split: sp != null, via: v }); any = true; }
       }
       if (!any) { maybe.forEach(L => out.push({ zone: z, L, possible: true })); out.push({ zone: z, def, possible: maybe.length > 0 }); }
     }
@@ -448,7 +451,7 @@
     if (regCache.has(key)) return regCache.get(key);
     const w = REGS && REGS.w[it.id], sp = w && w[2] ? Object.values(w[2])[0] : null;
     let res;
-    if (reachIdx == null && sp) {
+    if (reachIdx == null && Array.isArray(sp)) {
       // Split river or tributary: combine the status of every stretch.
       const st = new Set(); for (let k = 0; k < sp.length; k++) st.add(regStatus(it, k).state);
       st.delete('unknown');
@@ -532,7 +535,20 @@
     if (chunkLoading[k]) return chunkLoading[k];
     return (chunkLoading[k] = fetch(`data/water/c_${k}.json`).then(r => r.json()).then(arr => {
       const m = {}, extra = [], pts = [];
-      arr.forEach(f => { if (f.pts) pts.push(...f.pts); else { m[f.id] = f; if (f.k) extra.push(f); } });
+      arr.forEach(f => {
+        if (f.pts) { pts.push(...f.pts); return; }
+        m[f.id] = f;
+        if (!f.k) return;
+        extra.push(f);
+        // Waters with no fish records are not in the index: make a light item so they can be tapped for regulations.
+        if (!BYID[f.id]) {
+          const g = f.g ? [].concat(...(Array.isArray(f.g[0][0]) ? f.g : [f.g])) : (f.r || []).flatMap(r => r.g).flat();
+          const xs = g.map(c => c[0]), ys = g.map(c => c[1]), mg = f.g ? null : mid((f.r || []).flatMap(r => r.g));
+          BYID[f.id] = { id: f.id, k: f.k, n: f.n || null, y: {}, o: f.o || null, ch: k, extra: true,
+            c: mg ? [mg[0], mg[1]] : [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2],
+            b: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+        }
+      });
       chunkData[k] = m; chunkExtra[k] = extra; chunkPts[k] = pts;
     }).catch(() => { delete chunkLoading[k]; }));
   }
@@ -566,9 +582,20 @@
     if (F.noRecord && z >= 10) {
       for (const k of keys) for (const f of (chunkExtra[k] || [])) {
         if (f.k === 'l' ? !F.lakes : (!F.streams || (f.o || 1) < F.minOrder)) continue;
-        const g = f.g || (f.r || []).flatMap(r => r.g);
-        const lyr = f.k === 'l' ? L.polygon(swap(g), { renderer: canvas, color: NO_REC, weight: 1, fillColor: NO_REC, fillOpacity: 0.2 }) : L.polyline(swap(g), { renderer: canvas, color: NO_REC, weight: Math.min(1 + (f.o || 1) * 0.5, 3), opacity: 0.5 });
-        lyr.bindTooltip((f.n || 'Unnamed') + ' · no fish records', { sticky: true }).addTo(waterLayer);
+        const it = BYID[f.id];
+        if (f.k === 'l') {
+          L.polygon(swap(f.g), { renderer: canvas, color: NO_REC, weight: 1, fillColor: NO_REC, fillOpacity: 0.2 })
+            .bindTooltip(esc(f.n || 'Unnamed lake') + ' · no fish records' + (it ? regTip(it) : ''), { sticky: true, className: 'codes-lbl hover' })
+            .on('click', () => select(f.id, false)).addTo(waterLayer);
+          continue;
+        }
+        for (const [ri, r] of (f.r || []).entries()) {
+          const rst = REGS && it ? regStatus(it, ri).state : null;
+          if (F.openOnly && rst !== 'open' && rst !== 'part') continue;
+          L.polyline(swap(r.g), { renderer: canvas, color: NO_REC, weight: Math.min(1 + (r.o || f.o || 1) * 0.5, 3), opacity: 0.6 })
+            .bindTooltip(esc(f.n || 'Unnamed creek') + ' · no fish records' + (it ? regTip(it, ri) : ''), { sticky: true, className: 'codes-lbl hover' })
+            .on('click', () => select(f.id, false, r)).addTo(waterLayer);
+        }
       }
     }
     const items = ITEMS.filter(it => passing.has(it.id) && inBox(it.b, b));
@@ -720,10 +747,10 @@
       ${reach ? `<h3 class="dh">This stretch${F.since ? ` (since ${F.since})` : ''}</h3>
       <div>${spIn(reach.y).length ? chips(selOnly(spIn(reach.y)).concat(spIn(reach.y).filter(c => !selOnly([c]).length))) : '<span class="hint">No survey records on this stretch.</span>'}</div>` : ''}
       <h3 class="dh">${it.k === 's' ? (reach ? 'Whole stream, all stretches' : 'Caught at survey sites along this stream') : 'Recorded in this lake'}${F.since ? ` (since ${F.since})` : ''}</h3>
-      <div>${selOnly(sp).length ? chips(selOnly(sp), it) : '<span class="hint">None of the selected species.</span>'}</div>
+      <div>${selOnly(sp).length ? chips(selOnly(sp), it) : `<span class="hint">${it.extra ? 'No fish survey records on this water.' : 'None of the selected species.'}</span>`}</div>
       ${sp.filter(c => !selOnly([c]).length).length ? `<details><summary class="hint">Other fish recorded (${sp.filter(c => !selOnly([c]).length).length})</summary>${chips(sp.filter(c => !selOnly([c]).length), it)}</details>` : ''}
       ${regsHtml(it, reach && f && f.r ? f.r.indexOf(reach) : null)}
-      ${it.k === 's' ? '<p class="hint">Tap a stretch on the map to see what was caught on that stretch. Dashed stretches have no survey record of the selected species.</p>' : ''}
+      ${it.k === 's' && !it.extra ? '<p class="hint">Tap a stretch on the map to see what was caught on that stretch. Dashed stretches have no survey record of the selected species.</p>' : ''}
       ${stocked ? `<h3 class="dh">Stocking records</h3><ul class="stock">${stocked}</ul>` : ''}
       ${sites.length ? `<h3 class="dh">Survey sites (${sites.length})</h3><ul class="stock">${sites.slice(0, 40).map(s => `<li><span class="code">${Object.keys(s[2]).sort().join(' ')}</span> · ${Math.max(0, ...Object.values(s[2])) || 'undated'}${s[4].startsWith('pc:') ? ' · Parks Canada' : ''}${s[5] && s[5].length ? ' · ' + esc(s[5].join(', ')) : ''}</li>`).join('')}${sites.length > 40 ? '<li class="hint">…</li>' : ''}</ul>` : ''}
       ${it.pres && it.pres.length ? `<details><summary class="hint">FWMIS list for the whole river system, not location-specific (${it.pres.length})</summary><p class="code">${it.pres.join(' ')}</p></details>` : ''}

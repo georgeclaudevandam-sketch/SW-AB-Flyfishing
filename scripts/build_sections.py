@@ -600,7 +600,9 @@ def main():
             v[1].setdefault(z, [])
             if li not in v[1][z]:
                 v[1][z].append(li)
-            v[2][str(li)] = [(rk[k][0] if len(rk[k]) == 1 else rk[k]) if k in rk else None for k in range(nreach)]
+            per = [(rk[k][0] if len(rk[k]) == 1 else rk[k]) if k in rk else None for k in range(nreach)]
+            # Most tributaries sit in one section on every stretch: store that section once (app reads a number as "all stretches").
+            v[2][str(li)] = per[0] if per and all(x == per[0] for x in per) and isinstance(per[0], int) else per
             if li not in v[3]:
                 v[3].append(li)
         W[w2] = v
