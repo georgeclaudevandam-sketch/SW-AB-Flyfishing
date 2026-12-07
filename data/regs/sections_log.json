@@ -126,15 +126,15 @@
    {
     "d": "Headwater downstream to Elbow Falls and tributaries except Quirk Creek",
     "up": "uppermost mapped stretch in the zone",
-    "down": "Elbow Falls (OpenStreetMap) at 50.86769, -114.77899",
+    "down": "Elbow Falls: OpenStreetMap did not answer",
     "upD": 122119,
-    "downD": 84430
+    "downD": null
    },
    {
     "d": "Mainstem, Elbow Falls downstream to Canyon Creek",
-    "up": "Elbow Falls (OpenStreetMap) at 50.86769, -114.77899",
+    "up": "Elbow Falls: OpenStreetMap did not answer",
     "down": "mouth of Canyon Creek at 50.86595, -114.75067",
-    "upD": 84430,
+    "upD": null,
     "downD": 81959
    },
    {
@@ -159,11 +159,12 @@
     "downD": -1
    }
   ],
+  "result": "partly split: some breaks could not be located",
   "mainstem": {
    "reaches": 130,
-   "assigned": 125
+   "assigned": 48
   },
-  "tributary_reaches": 3182
+  "tributary_reaches": 584
  },
  "ES1|Fish Creek": {
   "water": "s587",
@@ -445,9 +446,9 @@
    },
    {
     "d": "Bridge at Indian Oils Day-use Site downstream to Gorge Creek and tributaries (except Gorge Creek)",
-    "up": "road crossing nearest Indian Oils (OpenStreetMap) at 50.61953, -114.69791 (265 m away)",
+    "up": "Indian Oils: OpenStreetMap did not answer",
     "down": "mouth of Gorge Creek at 50.64441, -114.64563",
-    "upD": 87180,
+    "upD": null,
     "downD": 81164
    },
    {
@@ -458,11 +459,12 @@
     "downD": -1
    }
   ],
+  "result": "partly split: some breaks could not be located",
   "mainstem": {
    "reaches": 109,
-   "assigned": 109
+   "assigned": 102
   },
-  "tributary_reaches": 3424
+  "tributary_reaches": 4096
  },
  "ES1|Silvester Creek": {
   "water": "s1582",
