@@ -1,0 +1,68 @@
+stream entries in regs.json: 80078  size MB 2.95
+=== James River (ES2) creek s97256 at 51.9965, -114.8784
+Unnamed stream
+River / stream, Strahler order 1
+THIS STRETCH
+No survey records on this stretch.
+WHOLE STREAM, ALL STRETCHES
+None of the selected species.
+FISHING REGULATIONS (APRIL 1, 2026 – MARCH 31, 2027)
+
+This stretch: Closed today
+
+James River · listed in ES2 Rivers table · this stream flows into the James River where the listing covers its tributaries
+Mainstem and tributaries
+OPEN APR. 1 TO OCT. 31
+Bait ban
+WALL 0 fish NRPK 3 fish MNWH 3 over 30 cm Trout total 2 trout
+
+Source: Alberta Guide to Sportfishing Regulations, matched to this water by zone and name. Limits are possession and size limits per angler; "0 fish" means catch and release. Always check advisories, corrections and closures before you go.
+
+Tap a stretch on the map to see what was caught on that stretch. Dashed stretches have no survey record of the selected species.
+
+FWMIS ID
+97256
+Location
+51.9965, -114.8784
+Add to 
+
+=== zone default (ES1) creek s88625 at 49.5024, -113.4378
+Unnamed stream
+River / stream, Strahler order 2
+THIS STRETCH
+No survey records on this stretch.
+WHOLE STREAM, ALL STRETCHES
+None of the selected species.
+FISHING REGULATIONS (APRIL 1, 2026 – MARCH 31, 2027)
+
+This stretch: Closed today
+
+ES1 default for streams · not listed by name
+OPEN June 16 to Aug. 31
+Bull Trout limit 0
+Arctic Grayling limit 0
+Trout limit 2
+Cutthroat and Rainbow over 35 cm
+Mountain Whitefish limit 5 over 30 cm
+Walleye limit 3 over 50 cm
+Northern Pike limit 3
+Yellow Perch limit 15
+Lake Whitefish limit 10
+Burbot limit 10
+Bait ban
+OPEN Sept. 1 to Oct. 31
+Bull Trout limit 0
+Arctic Grayling limit 0
+Trout and Mountain Whitefish limit 0
+Walleye limit 3 over 50 cm
+Northern Pike limit 3
+Yellow Perch limit 15
+Lake Whitefish limit 10
+Burbot limit 10
+Bait ban
+CLOSED Nov. 1 to June 15
+
+Small streams are often covered by a listed stream's "includes tributaries" rule. If this flows i
+
+Failed to load resource: the server responded with a status of 502 ()
+Failed to load resource: the server responded with a status of 502 ()
